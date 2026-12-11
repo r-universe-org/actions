@@ -17,24 +17,36 @@ inputs:
 runs:
   using: "composite"
   steps:
+    # actions/cache stores paths relative to the workspace, so a cache of C:\rtools45-aarch64
+    # saved with the workspace on C: restores to D:\rtools45-aarch64 when the workspace is on D:.
+    # Therefore we install Rtools on the same drive as the workspace.
+    - name: Find Rtools location
+      run: |
+        $rtools = (Split-Path -Qualifier $env:GITHUB_WORKSPACE) + "\rtools45-aarch64"
+        "RTOOLS45_AARCH64_HOME=$rtools" >> $env:GITHUB_ENV
+      shell: pwsh
+      if: runner.arch == 'arm64'
+
     - name: Cache Rtools
       uses: actions/cache@v5
       with:
-        path: |
-          c:\rtools45-aarch64
-        key: ${{ runner.os }}-${{ runner.arch }}
+        path: ${{ env.RTOOLS45_AARCH64_HOME }}
+        key: ${{ runner.os }}-${{ runner.arch }}-rtools45-6768-6492
       if: runner.arch == 'arm64'
 
     - name: Install Rtools on ARM64
       run: |
-        if (Test-Path -path "c:\rtools45-aarch64") {
-          Write-Output "Found cached c:\rtools45-aarch64"
+        $rtools = $env:RTOOLS45_AARCH64_HOME
+        if (Test-Path -path $rtools) {
+          Write-Output "Found cached $rtools"
         } else {
           curl -o rtools45.exe -L https://github.com/r-windows/rtools-chocolatey/releases/download/6768/rtools45-aarch64-6768-6492.exe
-          Start-Process "rtools45.exe" -argumentlist "/VERYSILENT /SUPPRESSMSGBOXES" -wait
+          Start-Process "rtools45.exe" -argumentlist "/VERYSILENT /SUPPRESSMSGBOXES /DIR=$rtools" -wait
           Remove-Item rtools45.exe
+          if (-not (Test-Path -path $rtools)) {
+            throw "Rtools was not installed in $rtools"
+          }
         }
-        "RTOOLS45_AARCH64_HOME=C:\rtools45-aarch64" >> $env:GITHUB_ENV
         "R_PLATFORM_PKGTYPE=windows.binary.clang-aarch64" >> $env:GITHUB_ENV
 
       shell: pwsh
