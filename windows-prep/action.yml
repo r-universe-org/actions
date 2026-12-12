@@ -110,7 +110,7 @@ runs:
     - name: "Install Pandoc"
       run: |
         curl -sSLo pandoc.zip -sSL https://github.com/jgm/pandoc/releases/download/3.9/pandoc-3.9-windows-x86_64.zip
-        unzip pandoc.zip
+        /c/Windows/System32/tar.exe -xf pandoc.zip
         cp -vf "pandoc-3.9/pandoc.exe" "/c/windows/"
         rm -Rf pandoc*
       shell: bash
